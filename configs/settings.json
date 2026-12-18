@@ -1,0 +1,1 @@
+{"app_name":"aegispulse","environment":"development","poll_interval_seconds":30,"targets":["127.0.0.1:22","127.0.0.1:80"]}
