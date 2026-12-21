@@ -1,9 +1,9 @@
-﻿package main
+package main
 
 import (
 "context"
 "encoding/json"
-"fmt"
+"io"
 "log"
 "net"
 "os"
@@ -40,7 +40,18 @@ if err := json.Unmarshal(b, &cfg); err != nil {
 log.Fatal(err)
 }
 
-fmt.Printf("%s calisiyor (%s)\n", cfg.AppName, cfg.Environment)
+if err := os.MkdirAll("logs", 0o755); err != nil {
+log.Fatal(err)
+}
+
+logFile, err := os.OpenFile(filepath.Join("logs", "aegispulse.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+if err != nil {
+log.Fatal(err)
+}
+defer logFile.Close()
+
+logger := log.New(io.MultiWriter(os.Stdout, logFile), "", log.Ldate|log.Ltime)
+logger.Printf("%s calisiyor (%s)", cfg.AppName, cfg.Environment)
 
 ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 defer stop()
@@ -48,7 +59,7 @@ defer stop()
 runCheck := func() {
 for _, target := range cfg.Targets {
 status := checkTarget(target, 2*time.Second)
-fmt.Printf("[%s] %s -> %s\n", time.Now().Format("15:04:05"), target, status)
+logger.Printf("%s -> %s", target, status)
 }
 }
 
@@ -60,7 +71,7 @@ defer ticker.Stop()
 for {
 select {
 case <-ctx.Done():
-fmt.Println("Kapatildi.")
+logger.Println("Kapatildi.")
 return
 case <-ticker.C:
 runCheck()
